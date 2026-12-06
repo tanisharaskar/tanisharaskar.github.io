@@ -284,6 +284,9 @@ dialog:has(#lb.on) #x{display:none}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.name span{transform:none;transition:none}.pane,.row,.stack{transition:none}}
 </style>
+<style>html.intro #portal[hidden],html.intro #portal{display:block;background:#14213d}html.intro{overflow:hidden}</style>
+<script>/* decide before first paint whether the intro will play, so the page never flashes first */
+try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem('trPortal')!=='1')document.documentElement.classList.add('intro');}catch(e){}</script>
 </head>
 <body>
 <div id="nat" aria-hidden="true"><canvas id="skycv"></canvas>
@@ -731,7 +734,7 @@ let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{fitN
 /* ---- letter portal ---- */
 const portal=$('portal'),ps=$('psvg'),pnum=$('pnum'),pc=$('pc');let raf=0;
 const start=()=>{document.documentElement.classList.add('ready');dropBadge();};
-const endPortal=()=>{cancelAnimationFrame(raf);portal.hidden=true;document.documentElement.style.overflow='';start();};
+const endPortal=()=>{cancelAnimationFrame(raf);portal.hidden=true;document.documentElement.classList.remove('intro');document.documentElement.style.overflow='';start();};
 const runPortal=()=>{
  const W=innerWidth,Hh=innerHeight,fs=Math.min(Hh*.78,W*.9);
  document.documentElement.classList.remove('ready');
@@ -758,9 +761,9 @@ portal.addEventListener('click',skipPortal);
 addEventListener('keydown',e=>{if(!portal.hidden&&['Escape','Enter',' '].includes(e.key))skipPortal();});
 $('replay').addEventListener('click',()=>{scrollTo(0,0);initB(false);go=false;readyB=false;runPortal();});
 let seen=false;try{seen=sessionStorage.getItem('trPortal')==='1';sessionStorage.setItem('trPortal','1');}catch(err){}
-if(reduce||seen)start();
+if(reduce||seen){document.documentElement.classList.remove('intro');start();}
 else{portal.hidden=false;portal.style.background='#14213d';
- Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,800))]).then(()=>{portal.style.background='';runPortal();fitName();layoutRoad();dLayout();});}
+ Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,800))]).then(()=>{portal.style.background='';runPortal();document.documentElement.classList.remove('intro');fitName();layoutRoad();dLayout();});}
 if(document.fonts)document.fonts.ready.then(()=>{fitName();layoutRoad();dLayout();});
 }
 </script>

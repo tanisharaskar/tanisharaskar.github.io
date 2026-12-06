@@ -672,8 +672,9 @@ let th=0,thV=0,ph=0,phV=0,phT=0,tilt=0,lastVx=0;
 const initB=rest=>{const W=bstage.clientWidth,Hs=bstage.clientHeight,top=innerWidth>=900?-14:0;bw=badge.offsetWidth;bh=badge.offsetHeight;
  const sp=Math.min(W*.14,90),cx=W*.5;A1={x:cx-sp,y:top};A2={x:cx+sp,y:top};
  const drop=Math.max(80,Hs*.86-bh-30-top);L=Math.hypot(drop,sp);
- const ex=cx,ey=rest?top+drop:top-bh-220;E={x:ex,y:ey,px:ex+(rest?0:6),py:ey};
- const mk=A=>{const r=[];for(let i=0;i<NR;i++){const t=i/NR;const x=A.x+(ex-A.x)*t,y=rest?A.y+(ey-A.y)*t:A.y-(A.y-ey)*t*.2-t*120;r.push({x,y,px:x,py:y});}r.push(E);return r;};
+ /* not at rest: the badge starts raised out to the top right corner on a taut lanyard, then swings down into place */
+ const ang=1.05,ex=rest?cx:cx+L*.96*Math.sin(ang),ey=rest?top+drop:top+L*.96*Math.cos(ang);E={x:ex,y:ey,px:ex,py:ey};if(!rest){th=-.35;thV=0;}
+ const mk=A=>{const r=[];for(let i=0;i<NR;i++){const t=i/NR;const x=A.x+(ex-A.x)*t,y=A.y+(ey-A.y)*t;r.push({x,y,px:x,py:y});}r.push(E);return r;};
  R1=mk(A1);R2=mk(A2);};
 const seg=()=>L/NR;
 const stepB=()=>{const g=.85;
@@ -736,27 +737,36 @@ const portal=$('portal'),ps=$('psvg'),pnum=$('pnum'),pc=$('pc');let raf=0;
 const start=()=>{document.documentElement.classList.add('ready');dropBadge();};
 const endPortal=()=>{cancelAnimationFrame(raf);portal.hidden=true;document.documentElement.classList.remove('intro');document.documentElement.style.overflow='';start();};
 const runPortal=()=>{
- const W=innerWidth,Hh=innerHeight,fs=Math.min(Hh*.78,W*.9);
+ const W=innerWidth,Hh=innerHeight,fs=Math.min(Hh*.78,W*.9),M=Math.round(W/2);
  document.documentElement.classList.remove('ready');
  portal.hidden=false;portal.style.opacity=1;pc.style.opacity=1;document.documentElement.style.overflow='hidden';
- ps.innerHTML=`<defs><mask id="pm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${Hh}"><rect width="${W}" height="${Hh}" fill="#fff"/><g id="pg"><text id="pt" x="${W/2}" y="${Hh/2+fs*.33}" text-anchor="middle" font-family="Instrument Serif,Georgia,serif" font-size="${fs}" fill="#000">T</text></g></mask></defs><rect width="${W}" height="${Hh}" fill="#14213d" mask="url(#pm)"/>`;
- const g=$('pg'),bb=$('pt').getBBox(),ox=W/2,oy=bb.y+bb.height*.62,S=Math.max(W,Hh)/(fs*.045);
+ /* the same navy screen with the T window, drawn as two halves that overlap by 2px so no seam ever shows */
+ const half=id=>`<g id="${id}"><rect width="${W}" height="${Hh}" fill="#14213d" mask="url(#pm)" clip-path="url(#c${id})"/></g>`;
+ ps.innerHTML=`<defs><mask id="pm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${Hh}"><rect width="${W}" height="${Hh}" fill="#fff"/><g id="pg"><text id="pt" x="${W/2}" y="${Hh/2+fs*.33}" text-anchor="middle" font-family="Instrument Serif,Georgia,serif" font-size="${fs}" fill="#000">T</text></g></mask>
+  <clipPath id="cpl"><rect x="0" y="0" width="${M+1}" height="${Hh}"/></clipPath><clipPath id="cpr"><rect x="${M-1}" y="0" width="${W-M+1}" height="${Hh}"/></clipPath></defs>${half('pl')}${half('pr')}`;
+ const g=$('pg'),gl=$('pl'),gr=$('pr'),bb=$('pt').getBBox(),ox=W/2,oy=bb.y+bb.height*.62,S=Math.max(W,Hh)/(fs*.045);
  g.style.opacity=0;
- const t0=performance.now(),dur=3000,LS=Math.log(S);let started=false;
+ const t0=performance.now(),dur=3000,LS=Math.log(S),cS=.72;let started=false;
  /* one continuous move, no pause: the T eases in, keeps drifting closer, then accelerates through */
  const ease=t=>.06*t+.94*Math.pow(t,2.7);
+ const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
  const step=now=>{const el=now-t0,t=Math.min(1,el/dur);
   pnum.textContent=String(Math.min(100,Math.round(Math.min(1,t/.55)*100))).padStart(2,'0');
   const fi=1-Math.pow(1-Math.min(1,el/600),3);g.style.opacity=fi;
   const sc=(.92+.08*fi)*Math.exp(LS*ease(t));
   g.setAttribute('transform',`translate(${ox},${oy}) scale(${sc}) translate(${-ox},${-oy})`);
   pc.style.opacity=t>.5?0:1;
+  /* the final stretch: instead of fading, the navy parts to both sides like curtains */
+  const c=io(Math.max(0,Math.min(1,(t-cS)/(1-cS))));
+  gl.setAttribute('transform',`translate(${-(M+2)*c},0)`);gr.setAttribute('transform',`translate(${(W-M+2)*c},0)`);
   if(t>.62&&!started){started=true;start();}
-  portal.style.opacity=t<.85?1:Math.max(0,1-(t-.85)/.15);
   if(t<1)raf=requestAnimationFrame(step);else endPortal();};
  raf=requestAnimationFrame(step);
 };
-const skipPortal=()=>{if(portal.hidden)return;cancelAnimationFrame(raf);start();portal.style.transition='opacity .5s ease';portal.style.opacity=0;setTimeout(()=>{portal.style.transition='';endPortal();},500);};
+const skipPortal=()=>{if(portal.hidden)return;cancelAnimationFrame(raf);start();const gl=$('pl'),gr=$('pr');
+ if(!gl){endPortal();return;}const W=innerWidth,t0=performance.now(),a0=gl.transform.baseVal.length?-gl.transform.baseVal[0].matrix.e:0;
+ const st=now=>{const t=Math.min(1,(now-t0)/600),e=1-Math.pow(1-t,3),x=a0+(W*.54-a0)*e;gl.setAttribute('transform',`translate(${-x},0)`);gr.setAttribute('transform',`translate(${x},0)`);pc.style.opacity=0;
+  if(t<1)raf=requestAnimationFrame(st);else endPortal();};raf=requestAnimationFrame(st);};
 portal.addEventListener('click',skipPortal);
 addEventListener('keydown',e=>{if(!portal.hidden&&['Escape','Enter',' '].includes(e.key))skipPortal();});
 $('replay').addEventListener('click',()=>{scrollTo(0,0);initB(false);go=false;readyB=false;runPortal();});

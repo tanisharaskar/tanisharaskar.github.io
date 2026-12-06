@@ -668,7 +668,7 @@ $('copy').addEventListener('click',async()=>{const t=$('copy').textContent;try{a
 /* ---- ID badge on a two-strap lanyard ---- */
 const bstage=$('bstage'),badge=$('badge'),lan=$('lan');
 const NR=11;let R1=[],R2=[],E=null,L=200,A1={x:0,y:0},A2={x:0,y:0},go=false,readyB=false,vis=true,dragging=false,tgt={x:0,y:0},grab={x:0,y:0},downAt=null,bw=260,bh=390;
-let handoff=false,th=0,thV=0,ph=0,phV=0,phT=0,tilt=0,lastVx=0,ent=null,entT0=0,entryGo=false,AB1={x:0,y:0},AB2={x:0,y:0};
+let fx=0,handoff=false,th=0,thV=0,ph=0,phV=0,phT=0,tilt=0,lastVx=0,ent=null,entT0=0,entryGo=false,AB1={x:0,y:0},AB2={x:0,y:0};
 const initB=rest=>{const W=bstage.clientWidth,Hs=bstage.clientHeight,top=innerWidth>=900?-14:0;bw=badge.offsetWidth;bh=badge.offsetHeight;
  const sp=Math.min(W*.14,90),cx=W*.5;A1={x:cx-sp,y:top};A2={x:cx+sp,y:top};
  const drop=Math.max(80,Hs*.86-bh-30-top);L=Math.hypot(drop,sp);
@@ -685,10 +685,10 @@ const initB=rest=>{const W=bstage.clientWidth,Hs=bstage.clientHeight,top=innerWi
 const seg=()=>L/NR;
 const stepB=()=>{const g=.85;
  if(ent){const pos=k=>{const s=Math.pow(k,1.4),u=1-s,{P0,Q,P1}=ent;return{x:u*u*P0.x+2*u*s*Q.x+s*s*P1.x,y:u*u*P0.y+2*u*s*Q.y+s*s*P1.y};};
-  let k=0;if(entryGo&&go){const now=performance.now();if(!ent.t0)ent.t0=now;k=Math.min(1,(now-ent.t0)/750);}
-  const q=pos(k),q0=pos(Math.max(0,k-16/750));E.x=q.x;E.y=q.y;E.px=q0.x;E.py=q0.y;th=-.7+.45*k;ph=20*(1-k);
+  let k=0;if(entryGo&&go){const now=performance.now();if(!ent.t0)ent.t0=now;k=Math.min(1,(now-ent.t0)/1000);}
+  if(k>=1&&ent.lq){E.x=ent.lq.x;E.y=ent.lq.y;E.px=ent.lp.x;E.py=ent.lp.y;}else{const q=pos(k),q0=ent.lq||q;ent.lp=q0;ent.lq=q;E.x=q.x;E.y=q.y;E.px=q0.x;E.py=q0.y;}th=-.7+.45*k;ph=20*(1-k);{const f=Math.max(0,Math.min(1,(k-.35)/.65));fx=-360*(1-(f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2));}
   for(const R of[R1,R2])for(let i=1;i<NR;i++){const A=R[0],t=i/NR;R[i].x=R[i].px=A.x+(E.x-A.x)*t;R[i].y=R[i].py=A.y+(E.y-A.y)*t;}
- if(k>=1){ent=null;thV=.01;handoff=true;}}
+ if(k>=1){fx=0;ent=null;thV=.01;}}
  if(handoff)handoff=false;else if(go&&!ent){
   const pts=[...R1.slice(1,NR),...R2.slice(1,NR)];
   for(const p of pts){const vx=(p.x-p.px)*.95,vy=(p.y-p.py)*.95;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+g;}
@@ -707,7 +707,7 @@ const stepB=()=>{const g=.85;
  phV+=-(phT-ph)*-.0045*1-phV*.03+ax*.4;ph+=phV;}
  tilt+=((-vy*1.2)-tilt)*.15;
  const phDeg=ph,rad=phDeg*Math.PI/180;
- badge.style.transform=`translate(${E.x}px,${E.y+4}px) rotate(${th}rad) rotateY(${phDeg}deg) rotateX(${Math.max(-20,Math.min(20,tilt))}deg)`;
+ badge.style.transform=`translate(${E.x}px,${E.y+4}px) rotate(${th}rad) rotateY(${phDeg}deg) rotateX(${Math.max(-20,Math.min(20,tilt))+fx}deg)`;
  badge.style.setProperty('--gx',`${50+((phDeg%360+540)%360-180)*.9+th*90}%`);
  badge.style.setProperty('--shade',(.42*(1-Math.abs(Math.cos(rad)))).toFixed(3));
  const path=r=>{let d=`M${r[0].x},${r[0].y}`;for(let i=1;i<r.length;i++){const m=r[i-1],n=r[i];d+=` Q${m.x},${m.y} ${(m.x+n.x)/2},${(m.y+n.y)/2}`;}return d+` L${E.x},${E.y}`;};
@@ -774,7 +774,6 @@ const runPortal=()=>{
   const c=io(Math.max(0,Math.min(1,(t-cS)/(1-cS))));
   gl.setAttribute('transform',`translate(${-(M+2)*c},0)`);gr.setAttribute('transform',`translate(${(W-M+2)*c},0)`);
   if(t>.62&&!started){started=true;start();}
-  if(t>.88)entryGo=true;
   if(t<1)raf=requestAnimationFrame(step);else endPortal();};
  raf=requestAnimationFrame(step);
 };
